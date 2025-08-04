@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { BackgroundType, VideoBackgroundState, MediaPipeResults, CanvasContext } from '@/types';
-import { VIDEO_CONFIG } from '@/config/video';
+import type { BackgroundType, VideoBackgroundState, MediaPipeResults, CanvasContext, BackgroundImage } from '@/types';
+import { VIDEO_CONFIG, PRESET_BACKGROUND_IMAGES } from '@/config/video';
 import { MediaPipeService } from '@/lib/mediapipe-service';
 import { CanvasUtils } from '@/lib/canvas-utils';
+import { ImageUploadUtils } from '@/lib/image-upload-utils';
 
 export const useVideoBackground = () => {
     // Refs for DOM elements and services
     const videoRef = useRef<HTMLVideoElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const backgroundImageRef = useRef<HTMLImageElement>(null);
+    const backgroundImagesCache = useRef<Map<string, HTMLImageElement>>(new Map());
     const mediaPipeServiceRef = useRef<MediaPipeService | null>(null);
     const backgroundTypeRef = useRef<BackgroundType>("none");
 
@@ -18,6 +20,11 @@ export const useVideoBackground = () => {
         isLoading: true,
         error: null,
         isInitialized: false,
+        backgroundImages: {
+            selectedImageId: 'bg1',
+            customImages: [],
+            presetImages: PRESET_BACKGROUND_IMAGES,
+        },
     });
 
     // Update background type ref when state changes
@@ -25,31 +32,40 @@ export const useVideoBackground = () => {
         backgroundTypeRef.current = state.backgroundType;
     }, [state.backgroundType]);
 
-    // Preload background image
-    useEffect(() => {
-        const loadBackgroundImage = async () => {
-            try {
-                const img = new Image();
-                img.crossOrigin = "anonymous";
-                img.src = VIDEO_CONFIG.backgroundImageUrl;
+    // Load background image
+    const loadBackgroundImage = useCallback(async (imageId: string) => {
+        const allImages = [...state.backgroundImages.presetImages, ...state.backgroundImages.customImages];
+        const image = allImages.find(img => img.id === imageId);
+        
+        if (!image) {
+            console.warn(`Background image with id ${imageId} not found`);
+            return;
+        }
 
-                await new Promise<void>((resolve, reject) => {
-                    img.onload = () => resolve();
-                    img.onerror = () => reject(new Error('Failed to load background image'));
-                });
-
-                backgroundImageRef.current = img;
-            } catch (err) {
-                console.error("Failed to load background image:", err);
-                setState(prev => ({ 
-                    ...prev, 
-                    error: "Background image failed to load" 
-                }));
+        try {
+            // Check if image is already cached
+            if (backgroundImagesCache.current.has(imageId)) {
+                backgroundImageRef.current = backgroundImagesCache.current.get(imageId)!;
+                return;
             }
-        };
 
-        loadBackgroundImage();
-    }, []);
+            // Load and cache the image
+            const loadedImage = await ImageUploadUtils.loadImage(image.url);
+            backgroundImagesCache.current.set(imageId, loadedImage);
+            backgroundImageRef.current = loadedImage;
+        } catch (err) {
+            console.error(`Failed to load background image ${imageId}:`, err);
+            setState(prev => ({ 
+                ...prev, 
+                error: `Failed to load background image: ${image.name}` 
+            }));
+        }
+    }, [state.backgroundImages.presetImages, state.backgroundImages.customImages]);
+
+    // Preload default background image
+    useEffect(() => {
+        loadBackgroundImage(state.backgroundImages.selectedImageId);
+    }, [state.backgroundImages.selectedImageId, loadBackgroundImage]);
 
     // Frame processing callback
     const processFrame = useCallback((results: MediaPipeResults) => {
@@ -128,6 +144,50 @@ export const useVideoBackground = () => {
         }));
     }, []);
 
+    // Handle background image selection
+    const setSelectedImage = useCallback((imageId: string) => {
+        setState(prev => ({
+            ...prev,
+            backgroundImages: {
+                ...prev.backgroundImages,
+                selectedImageId: imageId,
+            }
+        }));
+    }, []);
+
+    // Add custom background image
+    const addCustomImage = useCallback((image: BackgroundImage) => {
+        setState(prev => ({
+            ...prev,
+            backgroundImages: {
+                ...prev.backgroundImages,
+                customImages: [...prev.backgroundImages.customImages, image],
+            }
+        }));
+    }, []);
+
+    // Remove custom background image
+    const removeCustomImage = useCallback((imageId: string) => {
+        setState(prev => {
+            const newCustomImages = prev.backgroundImages.customImages.filter(img => img.id !== imageId);
+            const newSelectedImageId = prev.backgroundImages.selectedImageId === imageId 
+                ? 'bg1' // Default to first preset image
+                : prev.backgroundImages.selectedImageId;
+
+            return {
+                ...prev,
+                backgroundImages: {
+                    ...prev.backgroundImages,
+                    customImages: newCustomImages,
+                    selectedImageId: newSelectedImageId,
+                }
+            };
+        });
+
+        // Remove from cache
+        backgroundImagesCache.current.delete(imageId);
+    }, []);
+
     // Retry initialization
     const retry = useCallback(() => {
         setState(prev => ({ 
@@ -149,6 +209,7 @@ export const useVideoBackground = () => {
                 mediaPipeServiceRef.current.stop();
             }
             CanvasUtils.clearCache();
+            backgroundImagesCache.current.clear();
         };
     }, []);
 
@@ -157,6 +218,9 @@ export const useVideoBackground = () => {
         canvasRef,
         state,
         setBackgroundType,
+        setSelectedImage,
+        addCustomImage,
+        removeCustomImage,
         retry,
     };
 };

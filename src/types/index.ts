@@ -9,6 +9,21 @@ export type ResolutionPreset = "fullHd" | "hd" | "sd";
 // Background Effect Types
 export type BackgroundType = "none" | "blur" | "image";
 
+// Background Image Types
+export interface BackgroundImage {
+    id: string;
+    name: string;
+    url: string;
+    thumbnail: string;
+    isCustom: boolean;
+}
+
+export interface BackgroundImageState {
+    selectedImageId: string;
+    customImages: BackgroundImage[];
+    presetImages: BackgroundImage[];
+}
+
 // MediaPipe Types
 export interface MediaPipeResults {
     image: HTMLVideoElement;
@@ -40,6 +55,7 @@ export interface VideoBackgroundState {
     isLoading: boolean;
     error: string | null;
     isInitialized: boolean;
+    backgroundImages: BackgroundImageState;
 }
 
 // Configuration Types

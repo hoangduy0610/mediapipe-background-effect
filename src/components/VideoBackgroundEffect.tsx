@@ -11,6 +11,9 @@ const VideoBackgroundEffect = () => {
         canvasRef,
         state,
         setBackgroundType,
+        setSelectedImage,
+        addCustomImage,
+        removeCustomImage,
         retry,
     } = useVideoBackground();
 
@@ -28,6 +31,12 @@ const VideoBackgroundEffect = () => {
                 <BackgroundSelector
                     value={state.backgroundType}
                     onChange={setBackgroundType}
+                    selectedImageId={state.backgroundImages.selectedImageId}
+                    presetImages={state.backgroundImages.presetImages}
+                    customImages={state.backgroundImages.customImages}
+                    onImageSelect={setSelectedImage}
+                    onCustomImageAdd={addCustomImage}
+                    onCustomImageRemove={removeCustomImage}
                     disabled={state.isLoading || !!state.error}
                 />
             </div>

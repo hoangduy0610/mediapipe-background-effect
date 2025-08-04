@@ -1,9 +1,16 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { BackgroundType } from '@/types';
+import { BackgroundImageSelector } from './BackgroundImageSelector';
+import type { BackgroundType, BackgroundImage } from '@/types';
 
 interface BackgroundSelectorProps {
     value: BackgroundType;
     onChange: (value: BackgroundType) => void;
+    selectedImageId: string;
+    presetImages: BackgroundImage[];
+    customImages: BackgroundImage[];
+    onImageSelect: (imageId: string) => void;
+    onCustomImageAdd: (image: BackgroundImage) => void;
+    onCustomImageRemove: (imageId: string) => void;
     disabled?: boolean;
 }
 
@@ -13,9 +20,19 @@ const backgroundOptions = [
     { value: "image" as const, label: "🖼️ Image Background", description: "Replace with custom image" },
 ];
 
-export const BackgroundSelector = ({ value, onChange, disabled }: BackgroundSelectorProps) => {
+export const BackgroundSelector = ({ 
+    value, 
+    onChange, 
+    selectedImageId,
+    presetImages,
+    customImages,
+    onImageSelect,
+    onCustomImageAdd,
+    onCustomImageRemove,
+    disabled 
+}: BackgroundSelectorProps) => {
     return (
-        <div className="flex flex-col items-center gap-4">
+        <div className="flex flex-col items-center gap-6 w-full max-w-2xl">
             <div className="text-center">
                 <h2 className="text-lg font-semibold mb-2">Background Effects</h2>
                 <p className="text-sm text-gray-600">Choose your background style</p>
@@ -40,6 +57,20 @@ export const BackgroundSelector = ({ value, onChange, disabled }: BackgroundSele
                     ))}
                 </SelectContent>
             </Select>
+
+            {value === "image" && (
+                <div className="w-full bg-white border border-gray-200 rounded-lg p-4">
+                    <BackgroundImageSelector
+                        selectedImageId={selectedImageId}
+                        presetImages={presetImages}
+                        customImages={customImages}
+                        onImageSelect={onImageSelect}
+                        onCustomImageAdd={onCustomImageAdd}
+                        onCustomImageRemove={onCustomImageRemove}
+                        disabled={disabled}
+                    />
+                </div>
+            )}
         </div>
     );
 };
