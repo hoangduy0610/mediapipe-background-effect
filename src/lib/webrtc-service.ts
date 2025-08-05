@@ -15,7 +15,7 @@ export class WebRTCService {
     private currentUserId: string = '';
     private currentRoom: string = '';
 
-    constructor() {}
+    constructor() { }
 
     setStateChangeHandler(handler: (state: Partial<WebRTCState>) => void) {
         this.onStateChange = handler;
@@ -35,7 +35,7 @@ export class WebRTCService {
         return new Promise((resolve, reject) => {
             try {
                 console.log(`Connecting to signaling server: ${SIGNALING_SERVER_URL}`);
-                
+
                 this.socket = io(SIGNALING_SERVER_URL, {
                     transports: ['websocket', 'polling'],
                     timeout: 10000,
@@ -69,7 +69,7 @@ export class WebRTCService {
         // Handle room users list
         this.socket.on('room-users', (users) => {
             console.log('Existing users in room:', users);
-            users.forEach((user: any) => {
+            users.forEach((user: { socketId: string; username?: string; }) => {
                 this.createPeerConnection(user.socketId, true, user.username);
             });
         });
@@ -114,16 +114,16 @@ export class WebRTCService {
             console.log('Initializing local stream with video:', video, 'audio:', audio);
 
             const stream = await navigator.mediaDevices.getUserMedia({
-                video: video ? { 
-                    width: { ideal: 1280 }, 
+                video: video ? {
+                    width: { ideal: 1280 },
                     height: { ideal: 720 },
                     facingMode: 'user'
                 } : false,
                 audio: audio
             });
-            
+
             this.localStream = stream;
-            this.updateState({ 
+            this.updateState({
                 localStream: stream,
                 isCameraEnabled: video,
                 isMicrophoneEnabled: audio
@@ -157,7 +157,7 @@ export class WebRTCService {
 
             this.currentUserId = this.generateUserId();
             this.currentRoom = roomId;
-            
+
             // Connect to signaling server first
             await this.connectToSignalingServer();
 
@@ -181,10 +181,10 @@ export class WebRTCService {
 
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : 'Failed to join room';
-            this.updateState({ 
-                error: errorMessage, 
-                isConnecting: false, 
-                isConnected: false 
+            this.updateState({
+                error: errorMessage,
+                isConnecting: false,
+                isConnected: false
             });
             throw error;
         }
@@ -219,7 +219,7 @@ export class WebRTCService {
                 } else if (data.type === 'candidate') {
                     this.socket.emit('ice-candidate', {
                         to: peerId,
-                        candidate: (data as any).candidate
+                        candidate: data.candidate
                     });
                 }
             }
@@ -247,7 +247,7 @@ export class WebRTCService {
         this.peers.set(peerId, peer);
     }
 
-    private handleOffer(peerId: string, offer: any) {
+    private handleOffer(peerId: string, offer: string | SimplePeer.SignalData) {
         console.log(`Handling offer from ${peerId}`);
         if (!this.peers.has(peerId)) {
             this.createPeerConnection(peerId, false);
@@ -258,7 +258,7 @@ export class WebRTCService {
         }
     }
 
-    private handleAnswer(peerId: string, answer: any) {
+    private handleAnswer(peerId: string, answer: string | SimplePeer.SignalData) {
         console.log(`Handling answer from ${peerId}`);
         const peer = this.peers.get(peerId);
         if (peer) {
@@ -266,7 +266,7 @@ export class WebRTCService {
         }
     }
 
-    private handleIceCandidate(peerId: string, candidate: any) {
+    private handleIceCandidate(peerId: string, candidate: RTCIceCandidate) {
         console.log(`Handling ICE candidate from ${peerId}`);
         const peer = this.peers.get(peerId);
         if (peer) {
@@ -276,7 +276,7 @@ export class WebRTCService {
 
     private addRemoteStream(peerId: string, stream: MediaStream, username?: string) {
         console.log(`Adding remote stream from ${peerId}`);
-        
+
         // Get current state and add new stream
         const remoteStreams = new Map<string, MediaStream>();
         const peers = new Map<string, WebRTCPeer>();
@@ -319,7 +319,7 @@ export class WebRTCService {
             if (videoTrack) {
                 videoTrack.enabled = !videoTrack.enabled;
                 this.updateState({ isCameraEnabled: videoTrack.enabled });
-                
+
                 // Log the state for debugging
                 console.log('Camera toggled to:', videoTrack.enabled);
             }
@@ -332,7 +332,7 @@ export class WebRTCService {
             if (audioTrack) {
                 audioTrack.enabled = !audioTrack.enabled;
                 this.updateState({ isMicrophoneEnabled: audioTrack.enabled });
-                
+
                 // Log the state for debugging
                 console.log('Microphone toggled to:', audioTrack.enabled);
             }
@@ -341,7 +341,7 @@ export class WebRTCService {
 
     leaveRoom(): void {
         console.log('Leaving room');
-        
+
         // Clean up local stream
         if (this.localStream) {
             this.localStream.getTracks().forEach(track => track.stop());

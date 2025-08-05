@@ -116,7 +116,7 @@ export const CallingScreen: React.FC<CallingScreenProps> = ({
                                         <p>Remote streams: {webRTCState.remoteStreams.size}</p>
                                         <p>Peers: {remoteParticipants.length}</p>
                                         <div className="mt-2 p-2 bg-blue-900 bg-opacity-30 rounded text-blue-300">
-                                            <p className="text-xs">💡 To test: Open another browser/device and join room "{webRTCState.currentRoom}"</p>
+                                            <p className="text-xs">💡 To test: Open another browser/device and join room {webRTCState.currentRoom}</p>
                                             <p className="text-xs mt-1">🔧 WebRTC signaling integrated into Next.js on port 3000</p>
                                         </div>
                                     </div>
