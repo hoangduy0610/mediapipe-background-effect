@@ -73,3 +73,34 @@ export interface VideoError {
     message: string;
     code?: string;
 }
+
+// WebRTC Types
+export interface WebRTCPeer {
+    id: string;
+    username: string;
+    stream?: MediaStream;
+}
+
+export interface WebRTCRoom {
+    id: string;
+    participants: WebRTCPeer[];
+}
+
+export interface WebRTCState {
+    isConnected: boolean;
+    isConnecting: boolean;
+    isCameraEnabled: boolean;
+    isMicrophoneEnabled: boolean;
+    localStream: MediaStream | null;
+    remoteStreams: Map<string, MediaStream>;
+    peers: Map<string, WebRTCPeer>;
+    currentRoom: string | null;
+    currentUsername: string | null;
+    error: string | null;
+}
+
+export interface CallSettings {
+    cameraEnabled: boolean;
+    microphoneEnabled: boolean;
+    backgroundType: BackgroundType;
+}

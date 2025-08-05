@@ -1,15 +1,27 @@
-# Video Background Effects - Next.js Demo
+# Video Background Effects with WebRTC - Next.js Demo
 
-A modern Next.js application demonstrating real-time video background effects using MediaPipe and TypeScript. This project showcases professional React development patterns with proper separation of concerns, type safety, and error handling.
+A modern Next.js application demonstrating real-time video background effects using MediaPipe and WebRTC video calling. This project showcases professional React development patterns with proper separation of concerns, type safety, and real-time communication.
 
 ## ✨ Features
 
+### Video Background Effects
 - **Real-time Background Effects**: Blur background, replace with custom images, or use original video
 - **MediaPipe Integration**: Advanced person segmentation using Google's MediaPipe
+- **Custom Image Uploads**: Add your own background images
+- **Real-time Preview**: See effects applied instantly
+
+### WebRTC Video Calling
+- **Room-based Video Calls**: Join video calls using room IDs
+- **Camera & Microphone Controls**: Toggle video and audio during calls
+- **Real-time Background Effects**: Apply background effects during video calls
+- **Multi-participant Support**: Support for multiple users in a call
+- **Professional UI**: Clean, intuitive interface for video conferencing
+
+### Technical Features
 - **Modern Architecture**: Clean code organization with custom hooks and reusable components
 - **Type Safety**: Full TypeScript support with comprehensive type definitions
 - **Error Handling**: Robust error boundaries and user-friendly error states
-- **Responsive Design**: Mobile-friendly interface using Tailwind CSS
+- **Responsive Design**: Mobile-friendly interface using Tailwind CSS and Shadcn UI
 - **Performance Optimized**: Canvas reuse, efficient frame processing, and optimized rendering
 
 ## 🚀 Quick Start

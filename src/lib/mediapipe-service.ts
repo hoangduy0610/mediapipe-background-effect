@@ -96,6 +96,15 @@ export class MediaPipeService {
     }
     
     /**
+     * Manually send a frame for processing (useful for external streams)
+     */
+    async sendFrame(videoElement: HTMLVideoElement): Promise<void> {
+        if (this.segmentation) {
+            await this.segmentation.send({ image: videoElement });
+        }
+    }
+
+    /**
      * Checks if the service is initialized
      */
     isInitialized(): boolean {

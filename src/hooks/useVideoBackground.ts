@@ -5,7 +5,7 @@ import { MediaPipeService } from '@/lib/mediapipe-service';
 import { CanvasUtils } from '@/lib/canvas-utils';
 import { ImageUploadUtils } from '@/lib/image-upload-utils';
 
-export const useVideoBackground = () => {
+export const useVideoBackground = (externalStream?: MediaStream | null) => {
     // Refs for DOM elements and services
     const videoRef = useRef<HTMLVideoElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -102,6 +102,18 @@ export const useVideoBackground = () => {
             const video = videoRef.current;
             const canvas = canvasRef.current;
 
+            // If external stream is provided, use it instead of initializing camera
+            if (externalStream) {
+                video.srcObject = externalStream;
+                // Wait for video to load
+                console.log("Using external stream for video background");
+                await new Promise<void>((resolve) => {
+                    video.onloadedmetadata = () => resolve();
+                    if (video.readyState >= 1) resolve(); // Already loaded
+                });
+                console.log("External stream loaded successfully");
+            }
+
             // Wait for MediaPipe libraries to load
             const isLoaded = await MediaPipeService.waitForLoad();
             if (!isLoaded) {
@@ -117,7 +129,22 @@ export const useVideoBackground = () => {
             // Initialize MediaPipe service
             mediaPipeServiceRef.current = new MediaPipeService();
             await mediaPipeServiceRef.current.initializeSegmentation(processFrame);
-            await mediaPipeServiceRef.current.initializeCamera(video, width, height);
+            
+            // Only initialize camera if no external stream is provided
+            if (!externalStream) {
+                await mediaPipeServiceRef.current.initializeCamera(video, width, height);
+            } else {
+                // For external streams, manually trigger frame processing
+                const processVideoFrame = async () => {
+                    if (mediaPipeServiceRef.current && video.readyState >= 2) {
+                        await mediaPipeServiceRef.current.sendFrame(video);
+                    }
+                    if (video.srcObject) {
+                        requestAnimationFrame(processVideoFrame);
+                    }
+                };
+                processVideoFrame();
+            }
 
             setState(prev => ({ 
                 ...prev, 
@@ -134,7 +161,7 @@ export const useVideoBackground = () => {
                 isInitialized: false
             }));
         }
-    }, [processFrame]);
+    }, [processFrame, externalStream]);
 
     // Handle background type changes
     const setBackgroundType = useCallback((newBackgroundType: BackgroundType) => {
@@ -201,6 +228,13 @@ export const useVideoBackground = () => {
     useEffect(() => {
         initializeCamera();
     }, [initializeCamera]);
+
+    // Reinitialize when external stream changes
+    useEffect(() => {
+        if (externalStream) {
+            initializeCamera();
+        }
+    }, [externalStream, initializeCamera]);
 
     // Cleanup on unmount
     useEffect(() => {
